@@ -2,239 +2,280 @@
   "cache_time": 7200,
   "api_site": {
     "iqiyizyapi.com": {
-      "name": "🎬-爱奇艺-",
       "api": "https://pz.v88.qzz.io/?url=https://iqiyizyapi.com/api.php/provide/vod",
-      "detail": "https://iqiyizyapi.com"
+      "name": "🎬-爱奇艺-"
     },
     "dbzy.tv": {
-      "name": "🎬豆瓣资源",
       "api": "https://pz.v88.qzz.io/?url=https://caiji.dbzy5.com/api.php/provide/vod",
-      "detail": "https://dbzy.tv"
+      "name": "🎬豆瓣资源"
     },
     "mtzy.me": {
-      "name": "🎬茅台资源",
       "api": "https://pz.v88.qzz.io/?url=https://caiji.maotaizy.cc/api.php/provide/vod",
-      "detail": "https://mtzy.me"
+      "name": "🎬茅台资源"
     },
     "wolongzyw.com": {
-      "name": "🎬卧龙资源",
       "api": "https://pz.v88.qzz.io/?url=https://wolongzyw.com/api.php/provide/vod",
-      "detail": "https://wolongzyw.com"
+      "name": "🎬卧龙资源"
     },
     "ikunzy.com": {
-      "name": "🎬iKun资源",
       "api": "https://pz.v88.qzz.io/?url=https://ikunzyapi.com/api.php/provide/vod",
-      "detail": "https://ikunzy.com"
+      "name": "🎬iKun资源"
     },
     "dyttzyapi.com": {
-      "name": "🎬电影天堂",
       "api": "https://pz.v88.qzz.io/?url=http://caiji.dyttzyapi.com/api.php/provide/vod",
-      "detail": "http://caiji.dyttzyapi.com"
+      "name": "🎬电影天堂"
     },
     "www.maoyanzy.com": {
-      "name": "🎬猫眼资源",
       "api": "https://pz.v88.qzz.io/?url=https://api.maoyanapi.top/api.php/provide/vod",
-      "detail": "https://www.maoyanzy.com"
+      "name": "🎬猫眼资源"
     },
     "cj.lzcaiji.com": {
-      "name": "🎬量子资源",
       "api": "https://pz.v88.qzz.io/?url=https://cj.lzcaiji.com/api.php/provide/vod",
-      "detail": "https://cj.lzcaiji.com"
+      "name": "🎬量子资源"
     },
     "360zy.com": {
-      "name": "🎬360 资源",
       "api": "https://pz.v88.qzz.io/?url=https://360zyzz.com/api.php/provide/vod",
-      "detail": "https://360zy.com"
+      "name": "🎬360 资源"
     },
     "jszyapi.com": {
-      "name": "🎬极速资源",
       "api": "https://pz.v88.qzz.io/?url=https://jszyapi.com/api.php/provide/vod",
-      "detail": "https://jszyapi.com"
+      "name": "🎬极速资源"
     },
     "www.moduzy.net": {
-      "name": "🎬魔都资源",
       "api": "https://pz.v88.qzz.io/?url=https://www.mdzyapi.com/api.php/provide/vod",
-      "detail": "https://www.moduzy.net"
+      "name": "🎬魔都资源"
     },
     "ffzyapi.com": {
-      "name": "🎬非凡资源",
       "api": "https://pz.v88.qzz.io/?url=https://api.ffzyapi.com/api.php/provide/vod",
-      "detail": "https://cj.ffzyapi.com"
+      "name": "🎬非凡资源"
     },
     "bfzy.tv": {
-      "name": "🎬暴风资源",
       "api": "https://pz.v88.qzz.io/?url=https://bfzyapi.com/api.php/provide/vod",
-      "detail": "https://bfzy.tv"
+      "name": "🎬暴风资源"
     },
     "zuida.xyz": {
-      "name": "🎬最大资源",
       "api": "https://pz.v88.qzz.io/?url=https://api.zuidapi.com/api.php/provide/vod",
-      "detail": "https://zuida.xyz"
+      "name": "🎬最大资源"
     },
     "wujinzy.me": {
-      "name": "🎬无尽资源",
       "api": "https://pz.v88.qzz.io/?url=https://api.wujinapi.me/api.php/provide/vod",
-      "detail": "https://wujinzy.com"
+      "name": "🎬无尽资源"
     },
     "xinlangapi.com": {
-      "name": "🎬新浪资源",
       "api": "https://pz.v88.qzz.io/?url=https://api.xinlangapi.com/xinlangapi.php/provide/vod",
-      "detail": "https://xinlangapi.com"
+      "name": "🎬新浪资源"
     },
     "api.wwzy.tv": {
-      "name": "🎬旺旺资源",
       "api": "https://pz.v88.qzz.io/?url=https://api.wwzy.tv/api.php/provide/vod",
-      "detail": "https://api.wwzy.tv"
+      "name": "🎬旺旺资源"
     },
     "www.subozy.com": {
-      "name": "🎬速播资源",
       "api": "https://pz.v88.qzz.io/?url=https://subocaiji.com/api.php/provide/vod",
-      "detail": "https://www.subozy.com"
+      "name": "🎬速播资源"
     },
     "jinyingzy.com": {
-      "name": "🎬金鹰点播",
       "api": "https://pz.v88.qzz.io/?url=https://jyzyapi.com/provide/vod/from/jinyingyun/at/json",
-      "detail": "https://jinyingzy.com"
+      "name": "🎬金鹰点播"
     },
     "p2100.net": {
-      "name": "🎬飘零资源",
       "api": "https://pz.v88.qzz.io/?url=https://p2100.net/api.php/provide/vod",
-      "detail": "https://p2100.net"
+      "name": "🎬飘零资源"
     },
     "api.ukuapi88.com": {
-      "name": "🎬U酷影视",
       "api": "https://pz.v88.qzz.io/?url=https://api.ukuapi88.com/api.php/provide/vod",
-      "detail": "https://www.ukuzy.com"
+      "name": "🎬U酷影视"
     },
     "api.guangsuapi.com": {
-      "name": "🎬光速资源",
       "api": "https://pz.v88.qzz.io/?url=https://api.guangsuapi.com/api.php/provide/vod",
-      "detail": "https://api.guangsuapi.com"
+      "name": "🎬光速资源"
     },
     "www.hongniuzy.com": {
-      "name": "🎬红牛资源",
       "api": "https://pz.v88.qzz.io/?url=https://www.hongniuzy2.com/api.php/provide/vod",
-      "detail": "https://www.hongniuzy.com"
+      "name": "🎬红牛资源"
     },
     "caiji.moduapi.cc": {
-      "name": "🎬魔都动漫",
       "api": "https://pz.v88.qzz.io/?url=https://caiji.moduapi.cc/api.php/provide/vod",
-      "detail": "https://caiji.moduapi.cc"
+      "name": "🎬魔都动漫"
     },
     "www.ryzyw.com": {
-      "name": "🎬如意资源",
       "api": "https://pz.v88.qzz.io/?url=https://cj.rycjapi.com/api.php/provide/vod",
-      "detail": "https://www.ryzyw.com"
+      "name": "🎬如意资源"
     },
     "www.haohuazy.com": {
-      "name": "🎬豪华资源",
       "api": "https://pz.v88.qzz.io/?url=https://hhzyapi.com/api.php/provide/vod",
-      "detail": "https://www.haohuazy.com"
+      "name": "🎬豪华资源"
     },
     "bdzy1.com": {
-      "name": "🎬百度云zy",
       "api": "https://pz.v88.qzz.io/?url=https://api.apibdzy.com/api.php/provide/vod",
-      "detail": "https://bdzy1.com"
+      "name": "🎬百度云zy"
     },
     "lovedan.net": {
-      "name": "🎬艾旦影视",
       "api": "https://pz.v88.qzz.io/?url=https://lovedan.net/api.php/provide/vod",
-      "detail": "https://lovedan.net"
+      "name": "🎬艾旦影视"
+    },
+    "lzizy.net": {
+      "api": "https://pz.v88.qzz.io/?url=https://cj.lziapi.com/api.php/provide/vod",
+      "name": "🎬量子影视"
+    },
+    "zuidazy.co": {
+      "api": "https://pz.v88.qzz.io/?url=https://zuidazy.me/api.php/provide/vod",
+      "name": "🎬最大点播"
+    },
+    "wujinzy.com": {
+      "api": "https://pz.v88.qzz.io/?url=https://api.wujinapi.com/api.php/provide/vod",
+      "name": "🎬无尽影视"
+    },
+    "wwzy.tv": {
+      "api": "https://pz.v88.qzz.io/?url=https://wwzy.tv/api.php/provide/vod",
+      "name": "🎬旺旺短剧"
+    },
+    "1080zyk4.com": {
+      "api": "https://pz.v88.qzz.io/?url=https://api.yzzy-api.com/inc/apijson.php",
+      "name": "🎬优质资源"
+    },
+    "www.huyaapi.com": {
+      "api": "https://pz.v88.qzz.io/?url=https://www.huyaapi.com/api.php/provide/vod",
+      "name": "🎬虎牙资源"
+    },
+    "yayazy3.com": {
+      "api": "https://pz.v88.qzz.io/?url=https://cj.yayazy.net/api.php/provide/vod",
+      "name": "🎬鸭鸭资源"
+    },
+    "suonizy.net": {
+      "api": "https://pz.v88.qzz.io/?url=https://suoniapi.com/api.php/provide/vod",
+      "name": "🎬索尼资源"
+    },
+    "kuaichezy.com": {
+      "api": "https://pz.v88.qzz.io/?url=https://caiji.kuaichezy.org/api.php/provide/vod",
+      "name": "🎬快车资源"
+    },
+    "shandianzy.com": {
+      "api": "https://pz.v88.qzz.io/?url=https://xsd.sdzyapi.com/api.php/provide/vod",
+      "name": "🎬闪电资源"
+    },
+    "yhzy.cc": {
+      "api": "https://pz.v88.qzz.io/?url=https://m3u8.apiyhzy.com/api.php/provide/vod",
+      "name": "🎬樱花资源"
     },
     "91md.me": {
-      "name": "🔞麻豆视频",
       "api": "https://pz.v88.qzz.io/?url=https://91md.me/api.php/provide/vod",
-      "detail": "https://91md.me"
+      "name": "🔞麻豆视频"
     },
     "155zy2.com": {
-      "name": "🔞155-资源",
       "api": "https://pz.v88.qzz.io/?url=https://155api.com/api.php/provide/vod",
-      "detail": "https://155zy2.com"
+      "name": "🔞155-资源"
     },
     "apiyutu.com": {
-      "name": "🔞玉兔资源",
       "api": "https://pz.v88.qzz.io/?url=https://apiyutu.com/api.php/provide/vod",
-      "detail": "https://apiyutu.com"
+      "name": "🔞玉兔资源"
     },
     "fhapi9.com": {
-      "name": "🔞番号资源",
       "api": "https://pz.v88.qzz.io/?url=http://fhapi9.com/api.php/provide/vod",
-      "detail": "http://fhapi9.com"
+      "name": "🔞番号资源"
     },
     "apilsbzy1.com": {
-      "name": "🔞-老色逼-",
       "api": "https://pz.v88.qzz.io/?url=https://apilsbzy1.com/api.php/provide/vod",
-      "detail": "https://apilsbzy1.com"
+      "name": "🔞-老色逼-"
     },
     "xiaojizy.live": {
-      "name": "🔞小鸡资源",
       "api": "https://pz.v88.qzz.io/?url=https://api.xiaojizy.live/provide/vod",
-      "detail": "https://xiaojizy.live"
+      "name": "🔞小鸡资源"
     },
     "hsckzy.xyz": {
-      "name": "🔞黄色仓库",
       "api": "https://pz.v88.qzz.io/?url=https://hsckzy.xyz/api.php/provide/vod",
-      "detail": "https://hsckzy.xyz"
+      "name": "🔞黄色仓库"
     },
     "apidanaizi.com": {
-      "name": "🔞-大奶子-",
       "api": "https://pz.v88.qzz.io/?url=https://apidanaizi.com/api.php/provide/vod",
-      "detail": "https://apidanaizi.com"
+      "name": "🔞-大奶子-"
     },
     "jkunzyapi.com": {
-      "name": "🔞jkun资源",
       "api": "https://pz.v88.qzz.io/?url=https://jkunzyapi.com/api.php/provide/vod",
-      "detail": "https://jkunzyapi.com"
+      "name": "🔞jkun资源"
     },
     "lbapi9.com": {
-      "name": "🔞乐播资源",
       "api": "https://pz.v88.qzz.io/?url=https://lbapi9.com/api.php/provide/vod",
-      "detail": "https://lbapi9.com"
+      "name": "🔞乐播资源"
     },
     "Naixxzy.com": {
-      "name": "🔞奶香资源",
       "api": "https://pz.v88.qzz.io/?url=https://Naixxzy.com/api.php/provide/vod",
-      "detail": "https://Naixxzy.com"
+      "name": "🔞奶香资源"
     },
     "slapibf.com": {
-      "name": "🔞森林资源",
       "api": "https://pz.v88.qzz.io/?url=https://beiyong.slapibf.com/api.php/provide/vod",
-      "detail": "https://slapibf.com"
+      "name": "🔞森林资源"
     },
     "apilj.com": {
-      "name": "🔞辣椒资源",
       "api": "https://pz.v88.qzz.io/?url=https://apilj.com/api.php/provide/vod",
-      "detail": "https://apilj.com"
+      "name": "🔞辣椒资源"
     },
     "shayuapi.com": {
-      "name": "🔞鲨鱼资源",
       "api": "https://pz.v88.qzz.io/?url=https://shayuapi.com/api.php/provide/vod",
-      "detail": "https://shayuapi.com"
+      "name": "🔞鲨鱼资源"
+    },
+    "doudouzy.com": {
+      "api": "https://pz.v88.qzz.io/?url=https://api.douapi.cc/api.php/provide/vod",
+      "name": "🔞豆豆资源"
     },
     "didizy.com": {
-      "name": "🔞滴滴资源",
       "api": "https://pz.v88.qzz.io/?url=https://api.ddapi.cc/api.php/provide/vod",
-      "detail": "https://didizy.com"
+      "name": "🔞滴滴资源"
     },
     "heiliaozy.cc": {
-      "name": "🔞黑料资源",
       "api": "https://pz.v88.qzz.io/?url=https://www.heiliaozyapi.com/api.php/provide/vod",
-      "detail": "https://heiliaozy.cc"
+      "name": "🔞黑料资源"
     },
     "thzy8.me": {
-      "name": "🔞桃花资源",
       "api": "https://pz.v88.qzz.io/?url=https://thzy1.me/api.php/provide/vod",
-      "detail": "https://thzy8.me"
+      "name": "🔞桃花资源"
     },
     "www.jingpinx.com": {
-      "name": "🔞精品资源",
       "api": "https://pz.v88.qzz.io/?url=https://www.jingpinx.com/api.php/provide/vod",
-      "detail": "https://www.jingpinx.com"
+      "name": "🔞精品资源"
+    },
+    "ckzy.me": {
+      "api": "https://pz.v88.qzz.io/?url=https://ckzy.me/api.php/provide/vod",
+      "name": "🔞 CK-资源"
     },
     "souavzyw.com": {
-      "name": "🔞souavZY",
       "api": "https://pz.v88.qzz.io/?url=https://api.souavzyw.net/api.php/provide/vod",
-      "detail": "https://api.souavzyw.net"
+      "name": "🔞souavZY"
+    },
+    "www.xxibaozyw.com": {
+      "api": "https://pz.v88.qzz.io/?url=https://www.xxibaozyw.com/api.php/provide/vod",
+      "name": "🔞细胞资源"
+    },
+    "xiangjiaozyw.com": {
+      "api": "https://pz.v88.qzz.io/?url=https://www.xiangjiaozyw.com/api.php/provide/vod",
+      "name": "🔞香蕉资源"
+    },
+    "www.msnii.com": {
+      "api": "https://pz.v88.qzz.io/?url=https://www.msnii.com/api/json.php",
+      "name": "🔞-美少女-"
+    },
+    "www.pgxdy.com": {
+      "api": "https://pz.v88.qzz.io/?url=https://www.pgxdy.com/api/json.php",
+      "name": "🔞-黄AVZY"
+    },
+    "www.kxgav.com": {
+      "api": "https://pz.v88.qzz.io/?url=https://www.kxgav.com/api/json.php",
+      "name": "🔞白嫖资源"
+    },
+    "xingba111.com": {
+      "api": "https://pz.v88.qzz.io/?url=https://xingba222.com/api.php/provide/vod",
+      "name": "🔞杏吧资源"
+    },
+    "dadizy11.com": {
+      "api": "https://pz.v88.qzz.io/?url=https://dadiapi.com/feifei",
+      "name": "🔞大地资源"
+    },
+    "semaozy1.com": {
+      "api": "https://pz.v88.qzz.io/?url=https://caiji.semaozy.net/inc/apijson_vod.php/provide/vod",
+      "name": "🔞色猫资源"
+    },
+    "aosikazy.com": {
+      "api": "https://pz.v88.qzz.io/?url=https://aosikazy.com/api.php/provide/vod",
+      "name": "🔞-奥斯卡-"
     }
   }
 }
