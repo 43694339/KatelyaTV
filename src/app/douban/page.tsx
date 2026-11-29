@@ -9,10 +9,53 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDoubanCategories } from '@/lib/douban.client';
 import { DoubanItem } from '@/lib/types';
 
+import CapsuleSwitch from '@/components/CapsuleSwitch';
 import DoubanCardSkeleton from '@/components/DoubanCardSkeleton';
 import DoubanSelector from '@/components/DoubanSelector';
 import PageLayout from '@/components/PageLayout';
 import VideoCard from '@/components/VideoCard';
+
+const PAGE_SIZE = 25;
+
+// 豆瓣精选（recent_hot）每个分类约 40~50 条就到底了，深度片库改用「选片」接口
+const DEEP_SORTS = [
+  { label: '高分优先', value: 'S' },
+  { label: '首播时间', value: 'R' },
+  { label: '近期热度', value: 'U' },
+  { label: '综合排序', value: 'T' },
+];
+
+// 站内分类 → 豆瓣标签
+const TV_TAG_MAP: Record<string, string> = {
+  tv: '',
+  tv_domestic: '国产剧',
+  tv_american: '欧美',
+  tv_japanese: '日剧',
+  tv_korean: '韩剧',
+  tv_animation: '动画',
+  tv_documentary: '纪录片',
+  show: '综艺',
+  show_domestic: '综艺',
+  show_foreign: '综艺',
+};
+
+const MOVIE_REGION_TAG: Record<string, string> = {
+  '全部': '',
+  '华语': '华语',
+  '欧美': '欧美',
+  '韩国': '韩国',
+  '日本': '日本',
+};
+
+function dedupeById(list: DoubanItem[]): DoubanItem[] {
+  const seen = new Set<string>();
+  return list.filter((item) => {
+    const key = String(item.id);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
 
 function DoubanPageClient() {
   const searchParams = useSearchParams();
@@ -25,6 +68,11 @@ function DoubanPageClient() {
   const observerRef = useRef<IntersectionObserver | null>(null);
   const loadingRef = useRef<HTMLDivElement>(null);
   const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const dataRef = useRef<DoubanItem[]>([]);
+
+  // 数据源：豆瓣精选 / 深度片库
+  const [mode, setMode] = useState<'hot' | 'deep'>('hot');
+  const [deepSort, setDeepSort] = useState<'T' | 'S' | 'R' | 'U'>('S');
 
   const type = searchParams.get('type') || 'movie';
 
@@ -41,23 +89,21 @@ function DoubanPageClient() {
 
   // 初始化时标记选择器为准备好状态
   useEffect(() => {
-    // 短暂延迟确保初始状态设置完成
     const timer = setTimeout(() => {
       setSelectorsReady(true);
     }, 50);
 
     return () => clearTimeout(timer);
-  }, []); // 只在组件挂载时执行一次
+  }, []);
 
-  // type变化时立即重置selectorsReady（最高优先级）
+  // type 变化时立即重置 selectorsReady（最高优先级）
   useEffect(() => {
     setSelectorsReady(false);
-    setLoading(true); // 立即显示loading状态
+    setLoading(true);
   }, [type]);
 
-  // 当type变化时重置选择器状态
+  // 当 type 变化时重置选择器状态
   useEffect(() => {
-    // 批量更新选择器状态
     if (type === 'movie') {
       setPrimarySelection('热门');
       setSecondarySelection('全部');
@@ -72,7 +118,6 @@ function DoubanPageClient() {
       setSecondarySelection('全部');
     }
 
-    // 使用短暂延迟确保状态更新完成后标记选择器准备好
     const timer = setTimeout(() => {
       setSelectorsReady(true);
     }, 50);
@@ -83,74 +128,108 @@ function DoubanPageClient() {
   // 生成骨架屏数据
   const skeletonData = Array.from({ length: 25 }, (_, index) => index);
 
-  // 生成API请求参数的辅助函数
+  // 生成精选接口（recent_hot）请求参数
   const getRequestParams = useCallback(
     (pageStart: number) => {
-      // 当type为tv或show时，kind统一为'tv'，category使用type本身
       if (type === 'tv' || type === 'show') {
         return {
           kind: 'tv' as const,
           category: type,
           type: secondarySelection,
-          pageLimit: 25,
+          pageLimit: PAGE_SIZE,
           pageStart,
         };
       }
 
-      // 电影类型保持原逻辑
       return {
         kind: type as 'tv' | 'movie',
         category: primarySelection,
         type: secondarySelection,
-        pageLimit: 25,
+        pageLimit: PAGE_SIZE,
         pageStart,
       };
     },
     [type, primarySelection, secondarySelection]
   );
 
-  // 防抖的数据加载函数
-  const loadInitialData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const data = await getDoubanCategories(getRequestParams(0));
+  // 当前选择对应的豆瓣标签
+  const getDeepTag = useCallback(() => {
+    if (type === 'movie') {
+      return MOVIE_REGION_TAG[secondarySelection] ?? '';
+    }
+    return TV_TAG_MAP[secondarySelection] ?? '';
+  }, [type, secondarySelection]);
 
-      if (data.code === 200) {
-        setDoubanData(data.list);
-        setHasMore(data.list.length === 25);
-        setLoading(false);
-      } else {
+  const kindParam = type === 'movie' ? 'movie' : 'tv';
+
+  // 统一取数：精选 或 深度片库
+  const fetchList = useCallback(
+    async (pageStart: number) => {
+      if (mode === 'deep') {
+        const params = new URLSearchParams({
+          kind: kindParam,
+          tag: getDeepTag(),
+          sort: deepSort,
+          start: String(pageStart),
+          count: String(PAGE_SIZE),
+        });
+        const res = await fetch(`/api/douban/explore?${params.toString()}`);
+        if (!res.ok) {
+          throw new Error(`深度片库请求失败: ${res.status}`);
+        }
+        const data = await res.json();
+        return {
+          list: (data.list ?? []) as DoubanItem[],
+          total: (data.total ?? 500) as number,
+        };
+      }
+
+      const data = await getDoubanCategories(getRequestParams(pageStart));
+      if (data.code !== 200) {
         throw new Error(data.message || '获取数据失败');
       }
+      return { list: data.list, total: undefined as number | undefined };
+    },
+    [mode, deepSort, kindParam, getDeepTag, getRequestParams]
+  );
+
+  const applyInitial = useCallback(async () => {
+    try {
+      setLoading(true);
+      const { list, total } = await fetchList(0);
+      dataRef.current = list;
+      setDoubanData(list);
+      setHasMore(
+        total !== undefined ? list.length < total : list.length === PAGE_SIZE
+      );
     } catch (err) {
       console.error(err);
+      dataRef.current = [];
+      setDoubanData([]);
+      setHasMore(false);
+    } finally {
+      setLoading(false);
     }
-  }, [type, primarySelection, secondarySelection, getRequestParams]);
+  }, [fetchList]);
 
   // 只在选择器准备好后才加载数据
   useEffect(() => {
-    // 只有在选择器准备好时才开始加载
-    if (!selectorsReady) {
-      return;
-    }
+    if (!selectorsReady) return;
 
-    // 重置页面状态
+    dataRef.current = [];
     setDoubanData([]);
     setCurrentPage(0);
     setHasMore(true);
     setIsLoadingMore(false);
 
-    // 清除之前的防抖定时器
     if (debounceTimeoutRef.current) {
       clearTimeout(debounceTimeoutRef.current);
     }
 
-    // 使用防抖机制加载数据，避免连续状态更新触发多次请求
     debounceTimeoutRef.current = setTimeout(() => {
-      loadInitialData();
-    }, 100); // 100ms 防抖延迟
+      applyInitial();
+    }, 100);
 
-    // 清理函数
     return () => {
       if (debounceTimeoutRef.current) {
         clearTimeout(debounceTimeoutRef.current);
@@ -161,48 +240,46 @@ function DoubanPageClient() {
     type,
     primarySelection,
     secondarySelection,
-    loadInitialData,
+    mode,
+    deepSort,
+    applyInitial,
   ]);
 
   // 单独处理 currentPage 变化（加载更多）
   useEffect(() => {
-    if (currentPage > 0) {
-      const fetchMoreData = async () => {
-        try {
-          setIsLoadingMore(true);
+    if (currentPage <= 0) return;
+    let cancelled = false;
 
-          const data = await getDoubanCategories(
-            getRequestParams(currentPage * 25)
-          );
+    const fetchMoreData = async () => {
+      try {
+        setIsLoadingMore(true);
+        const { list, total } = await fetchList(currentPage * PAGE_SIZE);
+        if (cancelled) return;
 
-          if (data.code === 200) {
-            setDoubanData((prev) => [...prev, ...data.list]);
-            setHasMore(data.list.length === 25);
-          } else {
-            throw new Error(data.message || '获取数据失败');
-          }
-        } catch (err) {
-          console.error(err);
-        } finally {
-          setIsLoadingMore(false);
-        }
-      };
+        const merged = dedupeById([...dataRef.current, ...list]);
+        dataRef.current = merged;
+        setDoubanData(merged);
+        setHasMore(
+          total !== undefined ? merged.length < total : list.length === PAGE_SIZE
+        );
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (!cancelled) setIsLoadingMore(false);
+      }
+    };
 
-      fetchMoreData();
-    }
-  }, [currentPage, type, primarySelection, secondarySelection]);
+    fetchMoreData();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentPage, fetchList]);
 
   // 设置滚动监听
   useEffect(() => {
-    // 如果没有更多数据或正在加载，则不设置监听
-    if (!hasMore || isLoadingMore || loading) {
-      return;
-    }
-
-    // 确保 loadingRef 存在
-    if (!loadingRef.current) {
-      return;
-    }
+    if (!hasMore || isLoadingMore || loading) return;
+    if (!loadingRef.current) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -226,7 +303,6 @@ function DoubanPageClient() {
   // 处理选择器变化
   const handlePrimaryChange = useCallback(
     (value: string) => {
-      // 只有当值真正改变时才设置loading状态
       if (value !== primarySelection) {
         setLoading(true);
         setPrimarySelection(value);
@@ -237,7 +313,6 @@ function DoubanPageClient() {
 
   const handleSecondaryChange = useCallback(
     (value: string) => {
-      // 只有当值真正改变时才设置loading状态
       if (value !== secondarySelection) {
         setLoading(true);
         setSecondarySelection(value);
@@ -247,7 +322,6 @@ function DoubanPageClient() {
   );
 
   const getPageTitle = () => {
-    // 根据 type 生成标题
     return type === 'movie' ? '电影' : type === 'tv' ? '电视剧' : '综艺';
   };
 
@@ -262,21 +336,56 @@ function DoubanPageClient() {
 
   return (
     <PageLayout activePath={getActivePath()}>
-      <div className='px-4 sm:px-10 py-4 sm:py-8 overflow-visible'>
+      <div className='overflow-visible px-4 py-4 sm:px-10 sm:py-8'>
         {/* 页面标题和选择器 */}
-        <div className='mb-6 sm:mb-8 space-y-4 sm:space-y-6'>
+        <div className='mb-6 space-y-4 sm:mb-8 sm:space-y-6'>
           {/* 页面标题 */}
           <div>
-            <h1 className='text-2xl sm:text-3xl font-bold text-gray-800 mb-1 sm:mb-2 dark:text-gray-200'>
+            <h1 className='mb-1 text-2xl font-bold text-gray-800 dark:text-gray-200 sm:mb-2 sm:text-3xl'>
               {getPageTitle()}
             </h1>
-            <p className='text-sm sm:text-base text-gray-600 dark:text-gray-400'>
-              来自豆瓣的精选内容
+            <p className='text-sm text-gray-600 dark:text-gray-400 sm:text-base'>
+              {mode === 'hot'
+                ? '来自豆瓣的精选内容（每个分类约 40～50 部）'
+                : '豆瓣深度片库：按分类翻全部条目，最多 500 部，含早年老片'}
             </p>
           </div>
 
+          {/* 数据源切换 */}
+          <div className='flex flex-wrap items-center gap-3'>
+            <CapsuleSwitch
+              options={[
+                { label: '豆瓣精选', value: 'hot' },
+                { label: '深度片库', value: 'deep' },
+              ]}
+              active={mode}
+              onChange={(value) => setMode(value as 'hot' | 'deep')}
+            />
+
+            {mode === 'deep' && (
+              <div className='flex flex-wrap items-center gap-1.5'>
+                {DEEP_SORTS.map((item) => (
+                  <button
+                    key={item.value}
+                    type='button'
+                    onClick={() =>
+                      setDeepSort(item.value as 'T' | 'S' | 'R' | 'U')
+                    }
+                    className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+                      deepSort === item.value
+                        ? 'border-green-500 bg-green-500/10 text-green-600 dark:text-green-400'
+                        : 'border-gray-300 text-gray-500 hover:border-green-400 hover:text-green-600 dark:border-gray-600 dark:text-gray-400'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
           {/* 选择器组件 */}
-          <div className='bg-white/60 dark:bg-gray-800/40 rounded-2xl p-4 sm:p-6 border border-gray-200/30 dark:border-gray-700/30 backdrop-blur-sm'>
+          <div className='rounded-2xl border border-gray-200/30 bg-white/60 p-4 backdrop-blur-sm dark:border-gray-700/30 dark:bg-gray-800/40 sm:p-6'>
             <DoubanSelector
               type={type as 'movie' | 'tv' | 'show'}
               primarySelection={primarySelection}
@@ -288,15 +397,13 @@ function DoubanPageClient() {
         </div>
 
         {/* 内容展示区域 */}
-        <div className='max-w-[95%] mx-auto mt-8 overflow-visible'>
+        <div className='mx-auto mt-8 max-w-[95%] overflow-visible'>
           {/* 内容网格 */}
-          <div className='grid grid-cols-3 gap-x-2 gap-y-12 px-0 sm:px-2 sm:grid-cols-[repeat(auto-fit,minmax(160px,1fr))] sm:gap-x-8 sm:gap-y-20'>
+          <div className='grid grid-cols-3 gap-x-2 gap-y-12 px-0 sm:grid-cols-[repeat(auto-fit,minmax(160px,1fr))] sm:gap-x-8 sm:gap-y-20 sm:px-2'>
             {loading || !selectorsReady
-              ? // 显示骨架屏
-                skeletonData.map((index) => <DoubanCardSkeleton key={index} />)
-              : // 显示实际数据
-                doubanData.map((item, index) => (
-                  <div key={`${item.title}-${index}`} className='w-full'>
+              ? skeletonData.map((index) => <DoubanCardSkeleton key={index} />)
+              : doubanData.map((item, index) => (
+                  <div key={`${item.id}-${index}`} className='w-full'>
                     <VideoCard
                       from='douban'
                       title={item.title}
@@ -304,7 +411,7 @@ function DoubanPageClient() {
                       douban_id={item.id}
                       rate={item.rate}
                       year={item.year}
-                      type={type === 'movie' ? 'movie' : ''} // 电影类型严格控制，tv 不控
+                      type={type === 'movie' ? 'movie' : ''}
                     />
                   </div>
                 ))}
@@ -320,11 +427,11 @@ function DoubanPageClient() {
                   ).current = el;
                 }
               }}
-              className='flex justify-center mt-12 py-8'
+              className='mt-12 flex justify-center py-8'
             >
               {isLoadingMore && (
                 <div className='flex items-center gap-2'>
-                  <div className='animate-spin rounded-full h-6 w-6 border-b-2 border-green-500'></div>
+                  <div className='h-6 w-6 animate-spin rounded-full border-b-2 border-green-500'></div>
                   <span className='text-gray-600'>加载中...</span>
                 </div>
               )}
@@ -333,12 +440,16 @@ function DoubanPageClient() {
 
           {/* 没有更多数据提示 */}
           {!hasMore && doubanData.length > 0 && (
-            <div className='text-center text-gray-500 py-8'>已加载全部内容</div>
+            <div className='py-8 text-center text-gray-500'>
+              {mode === 'hot'
+                ? '精选内容已到底，切到「深度片库」可以继续往后翻'
+                : '已加载全部内容'}
+            </div>
           )}
 
           {/* 空状态 */}
           {!loading && doubanData.length === 0 && (
-            <div className='text-center text-gray-500 py-8'>暂无相关内容</div>
+            <div className='py-8 text-center text-gray-500'>暂无相关内容</div>
           )}
         </div>
       </div>
