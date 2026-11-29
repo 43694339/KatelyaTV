@@ -228,7 +228,7 @@ function HeroSection({
   items: DoubanItem[];
   loading: boolean;
 }) {
-  const router =使用Router();
+  const router = useRouter();
   const [index, setIndex] = useState(0);
   const [keyword, setKeyword] = useState('');
 
@@ -467,7 +467,7 @@ function HorizontalRow({
   );
 }
 
-// 横向滑动的一行��源结果（短剧用）
+// 横向滑动的一行片源结果（短剧用）
 function SourceResultRow({
   items,
   loading,
@@ -855,7 +855,7 @@ function HomeClient() {
               {categoryTab === 'short' ? (
                 <div>
                   <div className='mb-4 rounded-xl border border-amber-200/70 bg-amber-50/60 px-3 py-2 text-xs text-amber-700 dark:border-amber-900/40 dark:bg-amber-900/10 dark:text-amber-300'>
-                    短剧来自你配置的采集源，非豆瓣榜单；第一次切换需要检索片源，约 5～10 秒。
+                    短剧来自你配置的采集源，不是豆瓣榜单；第一次切换需要检索片源，约 5～10 秒。
                   </div>
 
                   <div className='mb-6'>
