@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 
 // 客户端收藏 API
 import {
@@ -40,6 +40,172 @@ const QUICK_LINKS = [
   { label: '剧集', href: '/douban?type=tv' },
   { label: '综艺', href: '/douban?type=show' },
 ];
+
+type CategoryKey = 'movie' | 'tv' | 'show';
+
+interface CategoryRowDef {
+  key: string;
+  title: string;
+  desc: string;
+  kind: 'movie' | 'tv';
+  category: string;
+  type: string;
+  href: string;
+}
+
+// 各分类下要展示的子行（均来自豆瓣官方榜单/类型）
+const CATEGORY_ROWS: Record<CategoryKey, CategoryRowDef[]> = {
+  movie: [
+    {
+      key: 'movie_new',
+      title: '最新上映',
+      desc: '刚上线的新片',
+      kind: 'movie',
+      category: '最新',
+      type: '全部',
+      href: '/douban?type=movie',
+    },
+    {
+      key: 'movie_top',
+      title: '豆瓣高分',
+      desc: '评分最高的一批',
+      kind: 'movie',
+      category: '豆瓣高分',
+      type: '全部',
+      href: '/douban?type=movie',
+    },
+    {
+      key: 'movie_hidden',
+      title: '冷门佳片',
+      desc: '知道的人不多，但很好',
+      kind: 'movie',
+      category: '冷门佳片',
+      type: '全部',
+      href: '/douban?type=movie',
+    },
+    {
+      key: 'movie_cn',
+      title: '华语电影',
+      desc: '',
+      kind: 'movie',
+      category: '热门',
+      type: '华语',
+      href: '/douban?type=movie',
+    },
+    {
+      key: 'movie_west',
+      title: '欧美电影',
+      desc: '',
+      kind: 'movie',
+      category: '热门',
+      type: '欧美',
+      href: '/douban?type=movie',
+    },
+    {
+      key: 'movie_kr',
+      title: '韩国电影',
+      desc: '',
+      kind: 'movie',
+      category: '热门',
+      type: '韩国',
+      href: '/douban?type=movie',
+    },
+    {
+      key: 'movie_jp',
+      title: '日本电影',
+      desc: '',
+      kind: 'movie',
+      category: '热门',
+      type: '日本',
+      href: '/douban?type=movie',
+    },
+  ],
+  tv: [
+    {
+      key: 'tv_cn',
+      title: '国产剧',
+      desc: '',
+      kind: 'tv',
+      category: 'tv_domestic',
+      type: 'tv_domestic',
+      href: '/douban?type=tv',
+    },
+    {
+      key: 'tv_us',
+      title: '美剧',
+      desc: '',
+      kind: 'tv',
+      category: 'tv_american',
+      type: 'tv_american',
+      href: '/douban?type=tv',
+    },
+    {
+      key: 'tv_jp',
+      title: '日剧',
+      desc: '',
+      kind: 'tv',
+      category: 'tv_japanese',
+      type: 'tv_japanese',
+      href: '/douban?type=tv',
+    },
+    {
+      key: 'tv_kr',
+      title: '韩剧',
+      desc: '',
+      kind: 'tv',
+      category: 'tv_korean',
+      type: 'tv_korean',
+      href: '/douban?type=tv',
+    },
+    {
+      key: 'tv_anime',
+      title: '动漫',
+      desc: '',
+      kind: 'tv',
+      category: 'tv_animation',
+      type: 'tv_animation',
+      href: '/douban?type=tv',
+    },
+    {
+      key: 'tv_doc',
+      title: '纪录片',
+      desc: '',
+      kind: 'tv',
+      category: 'tv_documentary',
+      type: 'tv_documentary',
+      href: '/douban?type=tv',
+    },
+  ],
+  show: [
+    {
+      key: 'show_cn',
+      title: '国内综艺',
+      desc: '',
+      kind: 'tv',
+      category: 'show_domestic',
+      type: 'show_domestic',
+      href: '/douban?type=show',
+    },
+    {
+      key: 'show_abroad',
+      title: '国外综艺',
+      desc: '',
+      kind: 'tv',
+      category: 'show_foreign',
+      type: 'show_foreign',
+      href: '/douban?type=show',
+    },
+    {
+      key: 'show_all',
+      title: '全部综艺',
+      desc: '',
+      kind: 'tv',
+      category: 'show',
+      type: 'show',
+      href: '/douban?type=show',
+    },
+  ],
+};
 
 // 顶部 Hero：搜索 + 热播轮播
 function HeroSection({
@@ -217,13 +383,28 @@ function HeroSection({
 }
 
 // 分区标题
-function SectionHeader({ title, href }: { title: string; href: string }) {
+function SectionHeader({
+  title,
+  href,
+  desc,
+}: {
+  title: string;
+  href: string;
+  desc?: string;
+}) {
   return (
-    <div className='mb-3 flex items-center justify-between px-1'>
-      <h2 className='flex items-center gap-2 text-lg font-bold text-gray-800 dark:text-gray-100 sm:text-xl'>
-        <span className='inline-block h-4 w-1 rounded-full bg-green-500' />
-        {title}
-      </h2>
+    <div className='mb-3 flex items-end justify-between px-1'>
+      <div className='flex items-baseline gap-2'>
+        <h2 className='flex items-center gap-2 text-lg font-bold text-gray-800 dark:text-gray-100 sm:text-xl'>
+          <span className='inline-block h-4 w-1 rounded-full bg-green-500' />
+          {title}
+        </h2>
+        {desc && (
+          <span className='hidden text-xs text-gray-400 dark:text-gray-500 sm:inline'>
+            {desc}
+          </span>
+        )}
+      </div>
       <Link
         href={href}
         className='flex items-center text-xs text-gray-500 transition-colors hover:text-green-600 dark:text-gray-400 dark:hover:text-green-400 sm:text-sm'
@@ -280,25 +461,23 @@ function HorizontalRow({
 function HomeClient() {
   const [activeTab, setActiveTab] = useState<'home' | 'favorites'>('home');
   const [hotMovies, setHotMovies] = useState<DoubanItem[]>([]);
-  const [hotTvShows, setHotTvShows] = useState<DoubanItem[]>([]);
-  const [hotVarietyShows, setHotVarietyShows] = useState<DoubanItem[]>([]);
   const [loading, setLoading] = useState(true);
   const { announcement } = useSite();
 
-  // 分页状态管理
+  // 分类浏览
+  const [categoryTab, setCategoryTab] = useState<CategoryKey>('movie');
+  const [categoryRows, setCategoryRows] = useState<Record<string, DoubanItem[]>>(
+    {}
+  );
+  const [categoryRowLoading, setCategoryRowLoading] = useState<
+    Record<string, boolean>
+  >({});
+  const loadedRows = useRef<Set<string>>(new Set());
+
+  // 分页状态管理（海报墙）
   const [moviePage, setMoviePage] = useState(0);
-  const [tvShowPage, setTvShowPage] = useState(0);
-  const [varietyShowPage, setVarietyShowPage] = useState(0);
-  const [loadingMore, setLoadingMore] = useState({
-    movies: false,
-    tvShows: false,
-    varietyShows: false,
-  });
-  const [hasMoreData, setHasMoreData] = useState({
-    movies: true,
-    tvShows: true,
-    varietyShows: true,
-  });
+  const [loadingMore, setLoadingMore] = useState({ movies: false });
+  const [hasMoreData, setHasMoreData] = useState({ movies: true });
 
   const [showAnnouncement, setShowAnnouncement] = useState(false);
 
@@ -328,32 +507,18 @@ function HomeClient() {
 
   const [favoriteItems, setFavoriteItems] = useState<FavoriteItem[]>([]);
 
+  // 首屏：热门电影（供 Hero 轮播和海报墙使用）
   useEffect(() => {
     const fetchDoubanData = async () => {
       try {
         setLoading(true);
-
-        // 并行获取热门电影、热门剧集和热门综艺
-        const [moviesData, tvShowsData, varietyShowsData] = await Promise.all([
-          getDoubanCategories({
-            kind: 'movie',
-            category: '热门',
-            type: '全部',
-          }),
-          getDoubanCategories({ kind: 'tv', category: 'tv', type: 'tv' }),
-          getDoubanCategories({ kind: 'tv', category: 'show', type: 'show' }),
-        ]);
-
+        const moviesData = await getDoubanCategories({
+          kind: 'movie',
+          category: '热门',
+          type: '全部',
+        });
         if (moviesData.code === 200) {
           setHotMovies(moviesData.list);
-        }
-
-        if (tvShowsData.code === 200) {
-          setHotTvShows(tvShowsData.list);
-        }
-
-        if (varietyShowsData.code === 200) {
-          setHotVarietyShows(varietyShowsData.list);
         }
       } catch (error) {
         // 静默处理错误，避免控制台警告
@@ -365,7 +530,39 @@ function HomeClient() {
     fetchDoubanData();
   }, []);
 
-  // 加载更多电影
+  // 按当前分类 Tab 惰性加载各行
+  useEffect(() => {
+    const defs = CATEGORY_ROWS[categoryTab].filter(
+      (def) => !loadedRows.current.has(def.key)
+    );
+    if (defs.length === 0) return;
+
+    defs.forEach((def) => {
+      loadedRows.current.add(def.key);
+      setCategoryRowLoading((prev) => ({ ...prev, [def.key]: true }));
+
+      getDoubanCategories({
+        kind: def.kind,
+        category: def.category,
+        type: def.type,
+        pageLimit: 20,
+      })
+        .then((res) => {
+          setCategoryRows((prev) => ({
+            ...prev,
+            [def.key]: res.code === 200 ? res.list : [],
+          }));
+        })
+        .catch(() => {
+          setCategoryRows((prev) => ({ ...prev, [def.key]: [] }));
+        })
+        .finally(() => {
+          setCategoryRowLoading((prev) => ({ ...prev, [def.key]: false }));
+        });
+    });
+  }, [categoryTab]);
+
+  // 加载更多电影（海报墙）
   const loadMoreMovies = async () => {
     if (loadingMore.movies || !hasMoreData.movies) return;
 
@@ -394,68 +591,6 @@ function HomeClient() {
       // 静默处理错误
     } finally {
       setLoadingMore((prev) => ({ ...prev, movies: false }));
-    }
-  };
-
-  // 加载更多剧集
-  const loadMoreTvShows = async () => {
-    if (loadingMore.tvShows || !hasMoreData.tvShows) return;
-
-    setLoadingMore((prev) => ({ ...prev, tvShows: true }));
-    try {
-      const nextPage = tvShowPage + 1;
-      const tvShowsData = await getDoubanCategories({
-        kind: 'tv',
-        category: 'tv',
-        type: 'tv',
-        pageStart: nextPage * 20,
-        pageLimit: 20,
-      });
-
-      if (tvShowsData.code === 200 && tvShowsData.list.length > 0) {
-        setHotTvShows((prev) => [...prev, ...tvShowsData.list]);
-        setTvShowPage(nextPage);
-        if (tvShowsData.list.length < 20) {
-          setHasMoreData((prev) => ({ ...prev, tvShows: false }));
-        }
-      } else {
-        setHasMoreData((prev) => ({ ...prev, tvShows: false }));
-      }
-    } catch (error) {
-      // 静默处理错误
-    } finally {
-      setLoadingMore((prev) => ({ ...prev, tvShows: false }));
-    }
-  };
-
-  // 加载更多综艺
-  const loadMoreVarietyShows = async () => {
-    if (loadingMore.varietyShows || !hasMoreData.varietyShows) return;
-
-    setLoadingMore((prev) => ({ ...prev, varietyShows: true }));
-    try {
-      const nextPage = varietyShowPage + 1;
-      const varietyShowsData = await getDoubanCategories({
-        kind: 'tv',
-        category: 'show',
-        type: 'show',
-        pageStart: nextPage * 20,
-        pageLimit: 20,
-      });
-
-      if (varietyShowsData.code === 200 && varietyShowsData.list.length > 0) {
-        setHotVarietyShows((prev) => [...prev, ...varietyShowsData.list]);
-        setVarietyShowPage(nextPage);
-        if (varietyShowsData.list.length < 20) {
-          setHasMoreData((prev) => ({ ...prev, varietyShows: false }));
-        }
-      } else {
-        setHasMoreData((prev) => ({ ...prev, varietyShows: false }));
-      }
-    } catch (error) {
-      // 静默处理错误
-    } finally {
-      setLoadingMore((prev) => ({ ...prev, varietyShows: false }));
     }
   };
 
@@ -579,42 +714,57 @@ function HomeClient() {
             {/* 继续观看 */}
             <ContinueWatching />
 
-            {/* 分类横滑：热门电影 */}
-            <section className='mb-8'>
-              <SectionHeader title='热门电影' href='/douban?type=movie' />
-              <HorizontalRow
-                items={hotMovies.slice(0, 20)}
-                loading={loading}
-                type='movie'
-              />
+            {/* 分类浏览：电影 / 剧集 / 综艺 三个 Tab，各自多行细分 */}
+            <section className='mb-6'>
+              <div className='mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+                <div className='flex items-baseline gap-2'>
+                  <h2 className='flex items-center gap-2 text-lg font-bold text-gray-800 dark:text-gray-100 sm:text-xl'>
+                    <span className='inline-block h-4 w-1 rounded-full bg-green-500' />
+                    分类浏览
+                  </h2>
+                  <span className='text-xs text-gray-400 dark:text-gray-500'>
+                    按类型挑片子
+                  </span>
+                </div>
+                <div className='self-start sm:self-auto'>
+                  <CapsuleSwitch
+                    options={[
+                      { label: '电影', value: 'movie' },
+                      { label: '剧集', value: 'tv' },
+                      { label: '综艺', value: 'show' },
+                    ]}
+                    active={categoryTab}
+                    onChange={(value) => setCategoryTab(value as CategoryKey)}
+                  />
+                </div>
+              </div>
+
+              {CATEGORY_ROWS[categoryTab].map((def) => (
+                <div key={def.key} className='mb-6'>
+                  <SectionHeader
+                    title={def.title}
+                    desc={def.desc}
+                    href={def.href}
+                  />
+                  <HorizontalRow
+                    items={categoryRows[def.key] || []}
+                    loading={
+                      categoryRowLoading[def.key] === undefined
+                        ? true
+                        : categoryRowLoading[def.key]
+                    }
+                    type={def.kind === 'movie' ? 'movie' : 'tv'}
+                  />
+                </div>
+              ))}
             </section>
 
-            {/* 分类横滑：热门剧集 */}
-            <section className='mb-8'>
-              <SectionHeader title='热门剧集' href='/douban?type=tv' />
-              <HorizontalRow
-                items={hotTvShows.slice(0, 20)}
-                loading={loading}
-                type='tv'
-              />
-            </section>
-
-            {/* 分类横滑：热门综艺 */}
-            <section className='mb-8'>
-              <SectionHeader title='热门综艺' href='/douban?type=show' />
-              <HorizontalRow
-                items={hotVarietyShows.slice(0, 20)}
-                loading={loading}
-                type='show'
-              />
-            </section>
-
-            {/* 海报墙：可换一换 / 加载更多 */}
+            {/* 海报墙：热门电影，可换一换 / 加载更多 */}
             <section className='mb-8'>
               <div className='mb-3 flex items-center justify-between px-1'>
                 <h2 className='flex items-center gap-2 text-lg font-bold text-gray-800 dark:text-gray-100 sm:text-xl'>
                   <Flame className='h-5 w-5 text-orange-500' />
-                  更多热门电影
+                  热门电影海报墙
                 </h2>
                 <Link
                   href='/douban?type=movie'
