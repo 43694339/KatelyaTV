@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Flame,
+  Plus,
   Play,
   Search,
   Sparkles,
@@ -44,6 +45,8 @@ const QUICK_LINKS = [
 
 type DoubanTabKey = 'movie' | 'tv' | 'show';
 type CategoryKey = DoubanTabKey | 'short';
+
+const PAGE_SIZE = 20;
 
 interface CategoryRowDef {
   key: string;
@@ -214,6 +217,17 @@ function dedupeByTitle(arr: SearchResult[]): SearchResult[] {
   const seen = new Set<string>();
   return arr.filter((item) => {
     const key = item.title.replaceAll(' ', '');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+// 按 id 去重（豆瓣分页追加时用）
+function dedupeDouban(arr: DoubanItem[]): DoubanItem[] {
+  const seen = new Set<string>();
+  return arr.filter((item) => {
+    const key = String(item.id);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -418,10 +432,37 @@ function SectionHeader({
         href={href}
         className='flex items-center text-xs text-gray-500 transition-colors hover:text-green-600 dark:text-gray-400 dark:hover:text-green-400 sm:text-sm'
       >
-        查看更多
+        全部片单
         <ChevronRight className='ml-0.5 h-4 w-4' />
       </Link>
     </div>
+  );
+}
+
+// 行尾的「加载更多」卡片
+function LoadMoreCard({
+  onClick,
+  loading,
+  exhausted,
+  label = '加载更多',
+}: {
+  onClick?: () => void;
+  loading?: boolean;
+  exhausted?: boolean;
+  label?: string;
+}) {
+  if (exhausted) return null;
+
+  return (
+    <button
+      type='button'
+      onClick={onClick}
+      disabled={loading}
+      className='flex aspect-[2/3] w-32 shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-gray-300 text-xs text-gray-500 transition-colors hover:border-green-500 hover:text-green-600 disabled:cursor-wait disabled:opacity-60 dark:border-gray-600 dark:text-gray-400 dark:hover:border-green-500 dark:hover:text-green-400 sm:w-36'
+    >
+      <Plus className='h-6 w-6' />
+      {loading ? '加载中…' : label}
+    </button>
   );
 }
 
@@ -430,10 +471,16 @@ function HorizontalRow({
   items,
   loading,
   type,
+  onLoadMore,
+  moreLoading,
+  showMore,
 }: {
   items: DoubanItem[];
   loading: boolean;
   type: string;
+  onLoadMore?: () => void;
+  moreLoading?: boolean;
+  showMore?: boolean;
 }) {
   return (
     <ScrollableRow>
@@ -450,19 +497,28 @@ function HorizontalRow({
                 暂无数据，稍后再试
               </div>
             )
-          : items.map((item, i) => (
-              <div key={`${item.id}-${i}`} className='w-32 shrink-0 sm:w-36'>
-                <VideoCard
-                  from='douban'
-                  title={item.title}
-                  poster={item.poster}
-                  douban_id={String(item.id)}
-                  rate={item.rate}
-                  year={item.year}
-                  type={type}
+          : [
+              ...items.map((item, i) => (
+                <div key={`${item.id}-${i}`} className='w-32 shrink-0 sm:w-36'>
+                  <VideoCard
+                    from='douban'
+                    title={item.title}
+                    poster={item.poster}
+                    douban_id={String(item.id)}
+                    rate={item.rate}
+                    year={item.year}
+                    type={type}
+                  />
+                </div>
+              )),
+              showMore ? (
+                <LoadMoreCard
+                  key='load-more'
+                  onClick={onLoadMore}
+                  loading={moreLoading}
                 />
-              </div>
-            ))}
+              ) : null,
+            ]}
     </ScrollableRow>
   );
 }
@@ -471,9 +527,11 @@ function HorizontalRow({
 function SourceResultRow({
   items,
   loading,
+  moreHref,
 }: {
   items: SearchResult[];
   loading: boolean;
+  moreHref?: string;
 }) {
   return (
     <ScrollableRow>
@@ -490,21 +548,36 @@ function SourceResultRow({
                 暂未找到相关片源，稍后再试
               </div>
             )
-          : items.map((item) => (
-              <div key={`${item.source}-${item.id}`} className='w-32 shrink-0 sm:w-36'>
-                <VideoCard
-                  from='search'
-                  id={item.id}
-                  title={item.title}
-                  poster={item.poster}
-                  episodes={item.episodes?.length || 1}
-                  source={item.source}
-                  source_name={item.source_name}
-                  year={item.year}
-                  type={(item.episodes?.length || 1) > 1 ? 'tv' : 'movie'}
-                />
-              </div>
-            ))}
+          : [
+              ...items.map((item) => (
+                <div
+                  key={`${item.source}-${item.id}`}
+                  className='w-32 shrink-0 sm:w-36'
+                >
+                  <VideoCard
+                    from='search'
+                    id={item.id}
+                    title={item.title}
+                    poster={item.poster}
+                    episodes={item.episodes?.length || 1}
+                    source={item.source}
+                    source_name={item.source_name}
+                    year={item.year}
+                    type={(item.episodes?.length || 1) > 1 ? 'tv' : 'movie'}
+                  />
+                </div>
+              )),
+              moreHref ? (
+                <Link
+                  key='more-link'
+                  href={moreHref}
+                  className='flex aspect-[2/3] w-32 shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-gray-300 text-xs text-gray-500 transition-colors hover:border-green-500 hover:text-green-600 dark:border-gray-600 dark:text-gray-400 dark:hover:border-green-500 dark:hover:text-green-400 sm:w-36'
+                >
+                  <Search className='h-6 w-6' />
+                  去片库搜更多
+                </Link>
+              ) : null,
+            ]}
     </ScrollableRow>
   );
 }
@@ -522,6 +595,12 @@ function HomeClient() {
     {}
   );
   const [categoryRowLoading, setCategoryRowLoading] = useState<
+    Record<string, boolean>
+  >({});
+  const [categoryRowPage, setCategoryRowPage] = useState<
+    Record<string, number>
+  >({});
+  const [categoryRowHasMore, setCategoryRowHasMore] = useState<
     Record<string, boolean>
   >({});
   const loadedRows = useRef<Set<string>>(new Set());
@@ -601,7 +680,7 @@ function HomeClient() {
     fetchDoubanData();
   }, []);
 
-  // 按当前分类 Tab 惰性加载豆瓣各行
+  // 按当前分类 Tab 惰性加载豆瓣各行（首屏 20 条）
   useEffect(() => {
     if (categoryTab === 'short') return;
     const defs = CATEGORY_ROWS[categoryTab].filter(
@@ -617,22 +696,65 @@ function HomeClient() {
         kind: def.kind,
         category: def.category,
         type: def.type,
-        pageLimit: 20,
+        pageLimit: PAGE_SIZE,
       })
         .then((res) => {
-          setCategoryRows((prev) => ({
+          const list = res.code === 200 ? res.list : [];
+          setCategoryRows((prev) => ({ ...prev, [def.key]: list }));
+          setCategoryRowPage((prev) => ({ ...prev, [def.key]: 0 }));
+          setCategoryRowHasMore((prev) => ({
             ...prev,
-            [def.key]: res.code === 200 ? res.list : [],
+            [def.key]: list.length >= PAGE_SIZE,
           }));
         })
         .catch(() => {
           setCategoryRows((prev) => ({ ...prev, [def.key]: [] }));
+          setCategoryRowHasMore((prev) => ({ ...prev, [def.key]: false }));
         })
         .finally(() => {
           setCategoryRowLoading((prev) => ({ ...prev, [def.key]: false }));
         });
     });
   }, [categoryTab]);
+
+  // 某一行加载下一页（追加，不重置）
+  const loadMoreCategoryRow = (def: CategoryRowDef) => {
+    if (categoryRowLoading[def.key]) return;
+    if (categoryRowHasMore[def.key] === false) return;
+
+    const nextPage = (categoryRowPage[def.key] || 0) + 1;
+    setCategoryRowLoading((prev) => ({ ...prev, [def.key]: true }));
+
+    getDoubanCategories({
+      kind: def.kind,
+      category: def.category,
+      type: def.type,
+      pageStart: nextPage * PAGE_SIZE,
+      pageLimit: PAGE_SIZE,
+    })
+      .then((res) => {
+        const list = res.code === 200 ? res.list : [];
+        if (list.length === 0) {
+          setCategoryRowHasMore((prev) => ({ ...prev, [def.key]: false }));
+          return;
+        }
+        setCategoryRows((prev) => ({
+          ...prev,
+          [def.key]: dedupeDouban([...(prev[def.key] || []), ...list]),
+        }));
+        setCategoryRowPage((prev) => ({ ...prev, [def.key]: nextPage }));
+        setCategoryRowHasMore((prev) => ({
+          ...prev,
+          [def.key]: list.length >= PAGE_SIZE,
+        }));
+      })
+      .catch(() => {
+        setCategoryRowHasMore((prev) => ({ ...prev, [def.key]: false }));
+      })
+      .finally(() => {
+        setCategoryRowLoading((prev) => ({ ...prev, [def.key]: false }));
+      });
+  };
 
   // 短剧 Tab：向站内片源检索一次并缓存
   useEffect(() => {
@@ -654,7 +776,6 @@ function HomeClient() {
         );
         const data = await response.json();
 
-        // 只取常规结果，成人分组不展示
         const regular: SearchResult[] =
           data.regular_results || data.results || [];
 
@@ -696,14 +817,16 @@ function HomeClient() {
         kind: 'tv',
         category: 'tv_animation',
         type: 'tv_animation',
-        pageStart: nextPage * 20,
-        pageLimit: 20,
+        pageStart: nextPage * PAGE_SIZE,
+        pageLimit: PAGE_SIZE,
       });
 
       if (animeData.code === 200 && animeData.list.length > 0) {
-        setAnimeItems((prev) => [...prev, ...animeData.list]);
+        setAnimeItems((prev) =>
+          dedupeDouban([...prev, ...animeData.list])
+        );
         setAnimePage(nextPage);
-        if (animeData.list.length < 20) {
+        if (animeData.list.length < PAGE_SIZE) {
           setHasMoreData((prev) => ({ ...prev, anime: false }));
         }
       } else {
@@ -773,7 +896,7 @@ function HomeClient() {
 
   return (
     <PageLayout>
-      <div className='px-4 py-4 sm:px-8 sm:py-8 lg:px-12 overflow-visible'>
+      <div className='overflow-visible px-4 py-4 sm:px-8 sm:py-8 lg:px-12'>
         <div className='mb-5 flex justify-center'>
           <CapsuleSwitch
             options={[
@@ -793,7 +916,7 @@ function HomeClient() {
               </h2>
               {favoriteItems.length > 0 && (
                 <button
-                  className='text-sm text-gray-500 hover:text-purple-700 dark:text-gray-400 dark:hover:text-purple-300 transition-colors'
+                  className='text-sm text-gray-500 transition-colors hover:text-purple-700 dark:text-gray-400 dark:hover:text-purple-300'
                   onClick={async () => {
                     await clearAllFavorites();
                     setFavoriteItems([]);
@@ -803,7 +926,7 @@ function HomeClient() {
                 </button>
               )}
             </div>
-            <div className='grid grid-cols-3 gap-x-2 gap-y-14 sm:gap-y-20 px-0 sm:px-2 sm:grid-cols-[repeat(auto-fill,_minmax(11rem,_1fr))] sm:gap-x-6 lg:gap-x-8 justify-items-center'>
+            <div className='grid grid-cols-3 justify-items-center gap-x-2 gap-y-14 px-0 sm:grid-cols-[repeat(auto-fill,_minmax(11rem,_1fr))] sm:gap-x-6 sm:gap-y-20 sm:px-2 lg:gap-x-8'>
               {favoriteItems.map((item) => (
                 <div key={item.id + item.source} className='w-full max-w-44'>
                   <VideoCard
@@ -815,7 +938,7 @@ function HomeClient() {
                 </div>
               ))}
               {favoriteItems.length === 0 && (
-                <div className='col-span-full text-center text-gray-500 py-8 dark:text-gray-400'>
+                <div className='col-span-full py-8 text-center text-gray-500 dark:text-gray-400'>
                   暂无收藏内容
                 </div>
               )}
@@ -835,7 +958,7 @@ function HomeClient() {
                     分类浏览
                   </h2>
                   <span className='text-xs text-gray-400 dark:text-gray-500'>
-                    按类型挑片子
+                    每行滑到底可以继续加载
                   </span>
                 </div>
                 <div className='self-start sm:self-auto'>
@@ -867,6 +990,7 @@ function HomeClient() {
                     <SourceResultRow
                       items={shortRows.real}
                       loading={shortLoading}
+                      moreHref='/search?q=短剧'
                     />
                   </div>
 
@@ -879,29 +1003,37 @@ function HomeClient() {
                     <SourceResultRow
                       items={shortRows.ai}
                       loading={shortLoading}
+                      moreHref='/search?q=短剧'
                     />
                   </div>
                 </div>
               ) : (
                 <div>
-                  {CATEGORY_ROWS[categoryTab].map((def) => (
-                    <div key={def.key} className='mb-6'>
-                      <SectionHeader
-                        title={def.title}
-                        desc={def.desc}
-                        href={def.href}
-                      />
-                      <HorizontalRow
-                        items={categoryRows[def.key] || []}
-                        loading={
-                          categoryRowLoading[def.key] === undefined
-                            ? true
-                            : categoryRowLoading[def.key]
-                        }
-                        type={def.kind === 'movie' ? 'movie' : 'tv'}
-                      />
-                    </div>
-                  ))}
+                  {CATEGORY_ROWS[categoryTab].map((def) => {
+                    const rowItems = categoryRows[def.key] || [];
+                    const rowLoading =
+                      rowItems.length === 0 &&
+                      (categoryRowLoading[def.key] === undefined ||
+                        categoryRowLoading[def.key] === true);
+
+                    return (
+                      <div key={def.key} className='mb-6'>
+                        <SectionHeader
+                          title={def.title}
+                          desc={def.desc}
+                          href={def.href}
+                        />
+                        <HorizontalRow
+                          items={rowItems}
+                          loading={rowLoading}
+                          type={def.kind === 'movie' ? 'movie' : 'tv'}
+                          onLoadMore={() => loadMoreCategoryRow(def)}
+                          moreLoading={!!categoryRowLoading[def.key]}
+                          showMore={categoryRowHasMore[def.key] !== false}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </section>
@@ -935,10 +1067,10 @@ function HomeClient() {
                 {loading
                   ? Array.from({ length: 10 }).map((_, index) => (
                       <div key={index} className='w-full'>
-                        <div className='relative aspect-[2/3] w-full overflow-hidden rounded-lg bg-purple-200 animate-pulse dark:bg-purple-800'>
+                        <div className='relative aspect-[2/3] w-full animate-pulse overflow-hidden rounded-lg bg-purple-200 dark:bg-purple-800'>
                           <div className='absolute inset-0 bg-purple-300 dark:bg-purple-700' />
                         </div>
-                        <div className='mt-2 h-4 bg-purple-200 rounded animate-pulse dark:bg-purple-800' />
+                        <div className='mt-2 h-4 animate-pulse rounded bg-purple-200 dark:bg-purple-800' />
                       </div>
                     ))
                   : animeItems.map((item, index) => (
@@ -961,29 +1093,29 @@ function HomeClient() {
       </div>
 
       {announcement && showAnnouncement && (
-        <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm dark:bg-black/70 p-4 transition-opacity duration-300'>
-          <div className='w-full max-w-md rounded-xl bg-white p-6 shadow-xl dark:bg-gray-900 transform transition-all duration-300 hover:shadow-2xl'>
-            <div className='flex justify-between items-start mb-4'>
-              <h3 className='text-2xl font-bold tracking-tight text-gray-800 dark:text-white border-b border-purple-500 pb-1'>
+        <div className='fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm transition-opacity duration-300 dark:bg-black/70'>
+          <div className='w-full max-w-md transform rounded-xl bg-white p-6 shadow-xl transition-all duration-300 hover:shadow-2xl dark:bg-gray-900'>
+            <div className='mb-4 flex items-start justify-between'>
+              <h3 className='border-b border-purple-500 pb-1 text-2xl font-bold tracking-tight text-gray-800 dark:text-white'>
                 提示
               </h3>
               <button
                 onClick={() => handleCloseAnnouncement(announcement)}
-                className='text-gray-400 hover:text-gray-500 dark:text-gray-500 dark:hover:text-white transition-colors'
+                className='text-gray-400 transition-colors hover:text-gray-500 dark:text-gray-500 dark:hover:text-white'
                 aria-label='关闭'
               ></button>
             </div>
             <div className='mb-6'>
-              <div className='relative overflow-hidden rounded-lg mb-4 bg-purple-50 dark:bg-purple-900/20'>
+              <div className='relative mb-4 overflow-hidden rounded-lg bg-purple-50 dark:bg-purple-900/20'>
                 <div className='absolute inset-y-0 left-0 w-1.5 bg-purple-500 dark:bg-purple-400' />
-                <p className='ml-4 text-gray-600 dark:text-gray-300 leading-relaxed'>
+                <p className='ml-4 leading-relaxed text-gray-600 dark:text-gray-300'>
                   {announcement}
                 </p>
               </div>
             </div>
             <button
               onClick={() => handleCloseAnnouncement(announcement)}
-              className='w-full rounded-lg bg-gradient-to-r from-purple-600 to-purple-700 px-4 py-3 text-white font-medium shadow-md hover:shadow-lg hover:from-purple-700 hover:to-purple-800 dark:from-purple-600 dark:to-purple-700 dark:hover:from-purple-700 dark:hover:to-purple-800 transition-all duration-300'
+              className='w-full rounded-lg bg-gradient-to-r from-purple-600 to-purple-700 px-4 py-3 font-medium text-white shadow-md transition-all duration-300 hover:from-purple-700 hover:to-purple-800 hover:shadow-lg dark:from-purple-600 dark:to-purple-700 dark:hover:from-purple-700 dark:hover:to-purple-800'
             >
               我知道了
             </button>
