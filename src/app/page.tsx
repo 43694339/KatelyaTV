@@ -461,6 +461,7 @@ function HorizontalRow({
 function HomeClient() {
   const [activeTab, setActiveTab] = useState<'home' | 'favorites'>('home');
   const [hotMovies, setHotMovies] = useState<DoubanItem[]>([]);
+  const [animeItems, setAnimeItems] = useState<DoubanItem[]>([]);
   const [loading, setLoading] = useState(true);
   const { announcement } = useSite();
 
@@ -474,10 +475,10 @@ function HomeClient() {
   >({});
   const loadedRows = useRef<Set<string>>(new Set());
 
-  // 分页状态管理（海报墙）
-  const [moviePage, setMoviePage] = useState(0);
-  const [loadingMore, setLoadingMore] = useState({ movies: false });
-  const [hasMoreData, setHasMoreData] = useState({ movies: true });
+  // 分页状态管理（底部动漫海报墙）
+  const [animePage, setAnimePage] = useState(0);
+  const [loadingMore, setLoadingMore] = useState({ anime: false });
+  const [hasMoreData, setHasMoreData] = useState({ anime: true });
 
   const [showAnnouncement, setShowAnnouncement] = useState(false);
 
@@ -507,18 +508,29 @@ function HomeClient() {
 
   const [favoriteItems, setFavoriteItems] = useState<FavoriteItem[]>([]);
 
-  // 首屏：热门电影（供 Hero 轮播和海报墙使用）
+  // 首屏：热门电影（Hero 轮播）+ 动漫（底部海报墙）
   useEffect(() => {
     const fetchDoubanData = async () => {
       try {
         setLoading(true);
-        const moviesData = await getDoubanCategories({
-          kind: 'movie',
-          category: '热门',
-          type: '全部',
-        });
+        const [moviesData, animeData] = await Promise.all([
+          getDoubanCategories({
+            kind: 'movie',
+            category: '热门',
+            type: '全部',
+          }),
+          getDoubanCategories({
+            kind: 'tv',
+            category: 'tv_animation',
+            type: 'tv_animation',
+          }),
+        ]);
+
         if (moviesData.code === 200) {
           setHotMovies(moviesData.list);
+        }
+        if (animeData.code === 200) {
+          setAnimeItems(animeData.list);
         }
       } catch (error) {
         // 静默处理错误，避免控制台警告
@@ -562,35 +574,34 @@ function HomeClient() {
     });
   }, [categoryTab]);
 
-  // 加载更多电影（海报墙）
-  const loadMoreMovies = async () => {
-    if (loadingMore.movies || !hasMoreData.movies) return;
+  // 加载更多动漫（底部海报墙）
+  const loadMoreAnime = async () => {
+    if (loadingMore.anime || !hasMoreData.anime) return;
 
-    setLoadingMore((prev) => ({ ...prev, movies: true }));
+    setLoadingMore((prev) => ({ ...prev, anime: true }));
     try {
-      const nextPage = moviePage + 1;
-      const moviesData = await getDoubanCategories({
-        kind: 'movie',
-        category: '热门',
-        type: '全部',
+      const nextPage = animePage + 1;
+      const animeData = await getDoubanCategories({
+        kind: 'tv',
+        category: 'tv_animation',
+        type: 'tv_animation',
         pageStart: nextPage * 20,
         pageLimit: 20,
       });
 
-      if (moviesData.code === 200 && moviesData.list.length > 0) {
-        setHotMovies((prev) => [...prev, ...moviesData.list]);
-        setMoviePage(nextPage);
-        // 如果返回的数据少于请求的数量，说明没有更多数据了
-        if (moviesData.list.length < 20) {
-          setHasMoreData((prev) => ({ ...prev, movies: false }));
+      if (animeData.code === 200 && animeData.list.length > 0) {
+        setAnimeItems((prev) => [...prev, ...animeData.list]);
+        setAnimePage(nextPage);
+        if (animeData.list.length < 20) {
+          setHasMoreData((prev) => ({ ...prev, anime: false }));
         }
       } else {
-        setHasMoreData((prev) => ({ ...prev, movies: false }));
+        setHasMoreData((prev) => ({ ...prev, anime: false }));
       }
     } catch (error) {
       // 静默处理错误
     } finally {
-      setLoadingMore((prev) => ({ ...prev, movies: false }));
+      setLoadingMore((prev) => ({ ...prev, anime: false }));
     }
   };
 
@@ -759,15 +770,20 @@ function HomeClient() {
               ))}
             </section>
 
-            {/* 海报墙：热门电影，可换一换 / 加载更多 */}
+            {/* 海报墙：动漫，可换一换 / 加载更多 */}
             <section className='mb-8'>
               <div className='mb-3 flex items-center justify-between px-1'>
-                <h2 className='flex items-center gap-2 text-lg font-bold text-gray-800 dark:text-gray-100 sm:text-xl'>
-                  <Flame className='h-5 w-5 text-orange-500' />
-                  热门电影海报墙
-                </h2>
+                <div className='flex items-baseline gap-2'>
+                  <h2 className='flex items-center gap-2 text-lg font-bold text-gray-800 dark:text-gray-100 sm:text-xl'>
+                    <Flame className='h-5 w-5 text-orange-500' />
+                    动漫海报墙
+                  </h2>
+                  <span className='hidden text-xs text-gray-400 dark:text-gray-500 sm:inline'>
+                    番剧、国创、日漫都在这里
+                  </span>
+                </div>
                 <Link
-                  href='/douban?type=movie'
+                  href='/douban?type=tv'
                   className='flex items-center text-xs text-gray-500 transition-colors hover:text-green-600 dark:text-gray-400 dark:hover:text-green-400 sm:text-sm'
                 >
                   <TrendingUp className='mr-1 h-4 w-4' />
@@ -776,9 +792,9 @@ function HomeClient() {
               </div>
               <PaginatedRow
                 itemsPerPage={10}
-                onLoadMore={loadMoreMovies}
-                hasMoreData={hasMoreData.movies}
-                isLoading={loadingMore.movies}
+                onLoadMore={loadMoreAnime}
+                hasMoreData={hasMoreData.anime}
+                isLoading={loadingMore.anime}
               >
                 {loading
                   ? Array.from({ length: 10 }).map((_, index) => (
@@ -789,16 +805,16 @@ function HomeClient() {
                         <div className='mt-2 h-4 bg-purple-200 rounded animate-pulse dark:bg-purple-800' />
                       </div>
                     ))
-                  : hotMovies.map((movie, index) => (
-                      <div key={`${movie.id}-${index}`} className='w-full'>
+                  : animeItems.map((item, index) => (
+                      <div key={`${item.id}-${index}`} className='w-full'>
                         <VideoCard
                           from='douban'
-                          title={movie.title}
-                          poster={movie.poster}
-                          douban_id={String(movie.id)}
-                          rate={movie.rate}
-                          year={movie.year}
-                          type='movie'
+                          title={item.title}
+                          poster={item.poster}
+                          douban_id={String(item.id)}
+                          rate={item.rate}
+                          year={item.year}
+                          type='tv'
                         />
                       </div>
                     ))}
