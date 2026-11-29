@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
+import { getAuthInfoFromBrowserCookie } from '@/lib/auth';
 // 客户端收藏 API
 import {
   type Favorite,
@@ -24,7 +25,7 @@ import {
   subscribeToDataUpdates,
 } from '@/lib/db.client';
 import { getDoubanCategories } from '@/lib/douban.client';
-import { DoubanItem } from '@/lib/types';
+import { DoubanItem, SearchResult } from '@/lib/types';
 import { processImageUrl } from '@/lib/utils';
 
 import CapsuleSwitch from '@/components/CapsuleSwitch';
@@ -41,7 +42,8 @@ const QUICK_LINKS = [
   { label: '综艺', href: '/douban?type=show' },
 ];
 
-type CategoryKey = 'movie' | 'tv' | 'show';
+type DoubanTabKey = 'movie' | 'tv' | 'show';
+type CategoryKey = DoubanTabKey | 'short';
 
 interface CategoryRowDef {
   key: string;
@@ -54,7 +56,7 @@ interface CategoryRowDef {
 }
 
 // 各分类下要展示的子行（均来自豆瓣官方榜单/类型）
-const CATEGORY_ROWS: Record<CategoryKey, CategoryRowDef[]> = {
+const CATEGORY_ROWS: Record<DoubanTabKey, CategoryRowDef[]> = {
   movie: [
     {
       key: 'movie_new',
@@ -207,6 +209,17 @@ const CATEGORY_ROWS: Record<CategoryKey, CategoryRowDef[]> = {
   ],
 };
 
+// 按标题去重
+function dedupeByTitle(arr: SearchResult[]): SearchResult[] {
+  const seen = new Set<string>();
+  return arr.filter((item) => {
+    const key = item.title.replaceAll(' ', '');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 // 顶部 Hero：搜索 + 热播轮播
 function HeroSection({
   items,
@@ -215,7 +228,7 @@ function HeroSection({
   items: DoubanItem[];
   loading: boolean;
 }) {
-  const router = useRouter();
+  const router =使用Router();
   const [index, setIndex] = useState(0);
   const [keyword, setKeyword] = useState('');
 
@@ -239,7 +252,6 @@ function HeroSection({
 
   return (
     <section className='relative mb-6 overflow-hidden rounded-2xl border border-gray-200/60 bg-gray-900 shadow-lg dark:border-gray-700'>
-      {/* 背景：当前轮播海报模糊放大 + 渐变遮罩 */}
       <div className='absolute inset-0'>
         {poster ? (
           <img
@@ -255,7 +267,6 @@ function HeroSection({
       </div>
 
       <div className='relative z-10 flex flex-col gap-6 p-5 sm:p-8 lg:flex-row lg:items-center lg:p-10'>
-        {/* 左侧：标题 + 搜索 + 快捷入口 */}
         <div className='flex-1'>
           <div className='mb-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs text-white/85 backdrop-blur'>
             <Sparkles className='h-3.5 w-3.5 text-amber-300' />
@@ -307,7 +318,6 @@ function HeroSection({
           </div>
         </div>
 
-        {/* 右侧：轮播海报 */}
         {current && (
           <div className='hidden w-44 shrink-0 sm:block lg:w-52'>
             <div className='relative overflow-hidden rounded-xl shadow-2xl ring-1 ring-white/20'>
@@ -340,7 +350,6 @@ function HeroSection({
               </Link>
             </div>
 
-            {/* 轮播指示 + 手动切换 */}
             <div className='mt-3 flex items-center justify-center gap-2'>
               <button
                 aria-label='上一张'
@@ -416,7 +425,7 @@ function SectionHeader({
   );
 }
 
-// 横向滑动的一行海报
+// 横向滑动的一行豆瓣海报
 function HorizontalRow({
   items,
   loading,
@@ -458,6 +467,48 @@ function HorizontalRow({
   );
 }
 
+// 横向滑动的一行��源结果（短剧用）
+function SourceResultRow({
+  items,
+  loading,
+}: {
+  items: SearchResult[];
+  loading: boolean;
+}) {
+  return (
+    <ScrollableRow>
+      {loading
+        ? Array.from({ length: 10 }).map((_, i) => (
+            <div key={i} className='w-32 shrink-0 sm:w-36'>
+              <div className='aspect-[2/3] w-full animate-pulse rounded-lg bg-gray-200 dark:bg-gray-700' />
+              <div className='mt-2 h-4 w-3/4 animate-pulse rounded bg-gray-200 dark:bg-gray-700' />
+            </div>
+          ))
+        : items.length === 0
+          ? (
+              <div className='w-full py-8 text-center text-sm text-gray-500 dark:text-gray-400'>
+                暂未找到相关片源，稍后再试
+              </div>
+            )
+          : items.map((item) => (
+              <div key={`${item.source}-${item.id}`} className='w-32 shrink-0 sm:w-36'>
+                <VideoCard
+                  from='search'
+                  id={item.id}
+                  title={item.title}
+                  poster={item.poster}
+                  episodes={item.episodes?.length || 1}
+                  source={item.source}
+                  source_name={item.source_name}
+                  year={item.year}
+                  type={(item.episodes?.length || 1) > 1 ? 'tv' : 'movie'}
+                />
+              </div>
+            ))}
+    </ScrollableRow>
+  );
+}
+
 function HomeClient() {
   const [activeTab, setActiveTab] = useState<'home' | 'favorites'>('home');
   const [hotMovies, setHotMovies] = useState<DoubanItem[]>([]);
@@ -474,6 +525,14 @@ function HomeClient() {
     Record<string, boolean>
   >({});
   const loadedRows = useRef<Set<string>>(new Set());
+
+  // 短剧（走站内片源搜索，惰性加载）
+  const [shortRows, setShortRows] = useState<{
+    real: SearchResult[];
+    ai: SearchResult[];
+  }>({ real: [], ai: [] });
+  const [shortLoading, setShortLoading] = useState(false);
+  const shortLoaded = useRef(false);
 
   // 分页状态管理（底部动漫海报墙）
   const [animePage, setAnimePage] = useState(0);
@@ -542,8 +601,9 @@ function HomeClient() {
     fetchDoubanData();
   }, []);
 
-  // 按当前分类 Tab 惰性加载各行
+  // 按当前分类 Tab 惰性加载豆瓣各行
   useEffect(() => {
+    if (categoryTab === 'short') return;
     const defs = CATEGORY_ROWS[categoryTab].filter(
       (def) => !loadedRows.current.has(def.key)
     );
@@ -572,6 +632,57 @@ function HomeClient() {
           setCategoryRowLoading((prev) => ({ ...prev, [def.key]: false }));
         });
     });
+  }, [categoryTab]);
+
+  // 短剧 Tab：向站内片源检索一次并缓存
+  useEffect(() => {
+    if (categoryTab !== 'short' || shortLoaded.current) return;
+    shortLoaded.current = true;
+
+    const fetchShortDrama = async () => {
+      setShortLoading(true);
+      try {
+        const authInfo = getAuthInfoFromBrowserCookie();
+        const headers: HeadersInit = {};
+        if (authInfo?.username) {
+          headers['Authorization'] = `Bearer ${authInfo.username}`;
+        }
+
+        const response = await fetch(
+          `/api/search?q=${encodeURIComponent('短剧')}&t=${Date.now()}`,
+          { headers }
+        );
+        const data = await response.json();
+
+        // 只取常规结果，成人分组不展示
+        const regular: SearchResult[] =
+          data.regular_results || data.results || [];
+
+        const real = dedupeByTitle(
+          regular.filter(
+            (item) =>
+              (item.class || '').includes('短剧') &&
+              !(item.class || '').includes('AI')
+          )
+        ).slice(0, 20);
+
+        const ai = dedupeByTitle(
+          regular.filter(
+            (item) =>
+              (item.class || '') === 'AI短' ||
+              (item.class || '').includes('AI短剧')
+          )
+        ).slice(0, 20);
+
+        setShortRows({ real, ai });
+      } catch (error) {
+        setShortRows({ real: [], ai: [] });
+      } finally {
+        setShortLoading(false);
+      }
+    };
+
+    fetchShortDrama();
   }, [categoryTab]);
 
   // 加载更多动漫（底部海报墙）
@@ -611,7 +722,6 @@ function HomeClient() {
   ) => {
     const allPlayRecords = await getAllPlayRecords();
 
-    // 根据保存时间排序（从近到远）
     const sorted = Object.entries(allFavorites)
       .sort(([, a], [, b]) => b.save_time - a.save_time)
       .map(([key, fav]) => {
@@ -619,7 +729,6 @@ function HomeClient() {
         const source = key.slice(0, plusIndex);
         const id = key.slice(plusIndex + 1);
 
-        // 查找对应的播放记录，获取当前集数
         const playRecord = allPlayRecords[key];
         const currentEpisode = playRecord?.index;
 
@@ -637,7 +746,6 @@ function HomeClient() {
     setFavoriteItems(sorted);
   };
 
-  // 当切换到收藏夹时加载收藏数据
   useEffect(() => {
     if (activeTab !== 'favorites') return;
 
@@ -648,7 +756,6 @@ function HomeClient() {
 
     loadFavorites();
 
-    // 监听收藏更新事件
     const unsubscribe = subscribeToDataUpdates(
       'favoritesUpdated',
       (newFavorites: Record<string, Favorite>) => {
@@ -661,13 +768,12 @@ function HomeClient() {
 
   const handleCloseAnnouncement = (announcementText: string) => {
     setShowAnnouncement(false);
-    localStorage.setItem('hasSeenAnnouncement', announcementText); // 记录已查看弹窗
+    localStorage.setItem('hasSeenAnnouncement', announcementText);
   };
 
   return (
     <PageLayout>
       <div className='px-4 py-4 sm:px-8 sm:py-8 lg:px-12 overflow-visible'>
-        {/* 顶部 Tab 切换 */}
         <div className='mb-5 flex justify-center'>
           <CapsuleSwitch
             options={[
@@ -680,7 +786,6 @@ function HomeClient() {
         </div>
 
         {activeTab === 'favorites' ? (
-          // 收藏夹视图
           <section className='mb-8'>
             <div className='mb-4 flex items-center justify-between'>
               <h2 className='text-xl font-bold text-gray-800 dark:text-gray-200'>
@@ -717,15 +822,11 @@ function HomeClient() {
             </div>
           </section>
         ) : (
-          // 首页视图
           <div className='w-full'>
-            {/* Hero：搜索 + 热播轮播 */}
             <HeroSection items={hotMovies.slice(0, 8)} loading={loading} />
-
-            {/* 继续观看 */}
             <ContinueWatching />
 
-            {/* 分类浏览：电影 / 剧集 / 综艺 三个 Tab，各自多行细分 */}
+            {/* 分类浏览：电影 / 剧集 / 综艺 / 短剧 */}
             <section className='mb-6'>
               <div className='mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
                 <div className='flex items-baseline gap-2'>
@@ -743,6 +844,7 @@ function HomeClient() {
                       { label: '电影', value: 'movie' },
                       { label: '剧集', value: 'tv' },
                       { label: '综艺', value: 'show' },
+                      { label: '短剧', value: 'short' },
                     ]}
                     active={categoryTab}
                     onChange={(value) => setCategoryTab(value as CategoryKey)}
@@ -750,27 +852,61 @@ function HomeClient() {
                 </div>
               </div>
 
-              {CATEGORY_ROWS[categoryTab].map((def) => (
-                <div key={def.key} className='mb-6'>
-                  <SectionHeader
-                    title={def.title}
-                    desc={def.desc}
-                    href={def.href}
-                  />
-                  <HorizontalRow
-                    items={categoryRows[def.key] || []}
-                    loading={
-                      categoryRowLoading[def.key] === undefined
-                        ? true
-                        : categoryRowLoading[def.key]
-                    }
-                    type={def.kind === 'movie' ? 'movie' : 'tv'}
-                  />
+              {categoryTab === 'short' ? (
+                <div>
+                  <div className='mb-4 rounded-xl border border-amber-200/70 bg-amber-50/60 px-3 py-2 text-xs text-amber-700 dark:border-amber-900/40 dark:bg-amber-900/10 dark:text-amber-300'>
+                    短剧来自你配置的采集源，非豆瓣榜单；第一次切换需要检索片源，约 5～10 秒。
+                  </div>
+
+                  <div className='mb-6'>
+                    <SectionHeader
+                      title='短剧热播'
+                      desc='一集几分钟的那种'
+                      href='/search?q=短剧'
+                    />
+                    <SourceResultRow
+                      items={shortRows.real}
+                      loading={shortLoading}
+                    />
+                  </div>
+
+                  <div className='mb-6'>
+                    <SectionHeader
+                      title='AI 短剧 / 漫剧'
+                      desc='AI 生成画风'
+                      href='/search?q=短剧'
+                    />
+                    <SourceResultRow
+                      items={shortRows.ai}
+                      loading={shortLoading}
+                    />
+                  </div>
                 </div>
-              ))}
+              ) : (
+                <div>
+                  {CATEGORY_ROWS[categoryTab].map((def) => (
+                    <div key={def.key} className='mb-6'>
+                      <SectionHeader
+                        title={def.title}
+                        desc={def.desc}
+                        href={def.href}
+                      />
+                      <HorizontalRow
+                        items={categoryRows[def.key] || []}
+                        loading={
+                          categoryRowLoading[def.key] === undefined
+                            ? true
+                            : categoryRowLoading[def.key]
+                        }
+                        type={def.kind === 'movie' ? 'movie' : 'tv'}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
 
-            {/* 海报墙：动漫，可换一换 / 加载更多 */}
+            {/* 海报墙：动漫 */}
             <section className='mb-8'>
               <div className='mb-3 flex items-center justify-between px-1'>
                 <div className='flex items-baseline gap-2'>
